@@ -1,0 +1,37 @@
+{
+  "expo": {
+    "name": "civic-frontend",
+    "slug": "civic-frontend",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "extra": {
+      "API_PORT": "3031",
+      "API_HOST_IP": "192.168.1.11",
+      "API_LOCALHOST": "localhost",
+      "API_EMULATOR_HOST": "10.0.2.2",
+      "API_PATH": "/api",
+      "NODE_ENV": "development"
+    },
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#ffffff"
+    },
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#ffffff"
+      },
+      "edgeToEdgeEnabled": true
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    }
+  }
+}

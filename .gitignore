@@ -1,2 +1,47 @@
+# Dependencies
+node_modules/
+civic-backend/node_modules/
+civic-frontend/node_modules/
 
+# Environment files
+.env*.local
+civic-backend/.env
+civic-frontend/.env
 
+# Expo specific
+civic-frontend/.expo/
+civic-frontend/dist/
+civic-frontend/web-build/
+civic-frontend/expo-env.d.ts
+
+# Build outputs
+civic-frontend/.metro-health-check*
+civic-frontend/*.tsbuildinfo
+
+# Native files  
+civic-frontend/.kotlin/
+civic-frontend/*.orig.*
+civic-frontend/*.jks
+civic-frontend/*.p8
+civic-frontend/*.p12
+civic-frontend/*.key
+civic-frontend/*.mobileprovision
+
+# Debug files
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# System files
+.DS_Store
+*.pem
+
+# IDE/Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Logs
+logs/
+*.log
