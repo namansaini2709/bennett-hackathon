@@ -1,0 +1,215 @@
+# CIVIC ISSUE REPORTING SYSTEM - ACTIVITY LOG
+
+Project: Crowdsourced Civic Issue Reporting & Resolution System for Jharkhand
+Status: MVP Development Phase
+Started: September 11, 2025
+
+## SESSION 1 - Initial Setup & Validation Fix (Sep 11, 2025)
+
+### Environment Setup ✅
+- **Backend Server**: Node.js/Express running on port 3031
+- **Database**: MongoDB connected successfully
+- **Frontend**: React Native with Expo
+- **Development Environment**: macOS with local network IP 192.168.1.11
+
+### Issues Identified & Resolved ✅
+
+#### 1. Port Conflict Resolution
+- **Issue**: Backend initially configured for port 5000 (already in use)
+- **Solution**: Changed backend port from 5000 → 3031
+- **Files Modified**: 
+  - `civic-backend/.env` → PORT=3031
+
+#### 2. Network Configuration Fix
+- **Issue**: Frontend using localhost, backend on network IP
+- **Solution**: Updated frontend to use network IP for all environments
+- **Files Modified**:
+  - `civic-frontend/.env` → API_BASE_URL=http://192.168.1.11:3031/api
+  - `civic-frontend/app.json` → Added environment variables
+  - `civic-frontend/constants/config.js` → Created centralized config
+  - `civic-frontend/config/api.js` → Updated to use environment variables
+
+#### 3. Password Validation Mismatch (Critical Fix)
+- **Issue**: Frontend validation didn't match backend requirements
+- **Backend Requirements**: 
+  - Minimum 6 characters
+  - At least one lowercase letter
+  - At least one uppercase letter  
+  - At least one number
+- **Frontend Issue**: Only checked length, not complexity
+- **Solution**: Enhanced frontend validation
+- **Files Modified**:
+  - `civic-frontend/constants/index.js` → Added PASSWORD_REGEX and error messages
+  - `civic-frontend/screens/auth/RegisterScreen.js` → Enhanced validation & added hints
+  - `civic-frontend/hooks/useAuth.js` → Improved error handling
+
+### API Endpoints Tested & Verified ✅
+
+#### Authentication Endpoints
+- `POST /api/auth/register` → ✅ Working with proper validation
+- `POST /api/auth/login` → ✅ Working
+- `POST /api/auth/staff-login` → ✅ Available
+- `GET /api/auth/profile` → ✅ Working
+- `PUT /api/auth/profile` → ✅ Available
+- `POST /api/auth/change-password` → ✅ Available
+- `POST /api/auth/logout` → ✅ Available
+
+#### Reports Endpoints  
+- `GET /api/reports` → ✅ Working (with pagination)
+- `POST /api/reports` → ✅ Available (with media upload)
+- `GET /api/reports/:id` → ✅ Available
+- `PATCH /api/reports/:id` → ✅ Available (status updates)
+- `POST /api/reports/:id/comments` → ✅ Available
+- `PUT /api/reports/:id/assign` → ✅ Available
+- `GET /api/reports/stats/dashboard` → ✅ Available
+
+#### Users Endpoints
+- `GET /api/users/profile` → ✅ Working (with report stats)
+- Additional user management endpoints available
+
+#### System Health
+- `GET /api/health` → ✅ Working (server status check)
+
+### Database Schema Confirmed ✅
+
+#### User Model Fields
+- userId, name, phone, email, password, language, role
+- address, city, state, pincode, latitude, longitude
+- isActive, isDeleted, isVerified, isAdmin, isStaff, isSupervisor
+- timestamps, profilePicture, createdBy, updatedBy
+
+#### Report Model Fields  
+- reportId, reporterId, title, description, category, location
+- status, priority, department, media, comments
+- assignedTo, assignedBy, estimatedResolutionTime
+- timestamps, latitude, longitude, isActive, isDeleted
+
+#### Media Model Fields
+- mediaId, reportId, type, url, thumbnailUrl
+- mediaType, mediaSize, mediaDuration
+- uploadStatus, processingStatus, metadata
+
+### User Experience Improvements ✅
+- **Password Hints**: Added helpful text showing requirements
+- **Better Error Messages**: Specific validation feedback
+- **Frontend Validation**: Real-time validation matching backend
+- **Improved UX**: Clear guidance for password creation
+
+### Testing Results ✅
+
+#### Password Validation Tests
+- ❌ "weakpass" → Rejected (missing uppercase & number)
+- ❌ "Password" → Rejected (missing number)  
+- ❌ "password123" → Rejected (missing uppercase)
+- ✅ "Password123" → Accepted
+- ✅ "StrongPass123" → Accepted
+
+#### Network Tests
+- ✅ Backend accessible on 192.168.1.11:3031
+- ✅ Frontend accessible on localhost:8081
+- ✅ API calls working from desktop
+- ✅ Environment variables loaded correctly
+
+### Configuration Files Status ✅
+
+#### Backend Configuration
+- `.env` → PORT=3031, MongoDB URI, JWT settings
+- `server.js` → Express server with CORS, security middleware
+- `routes/` → Auth, reports, users routes implemented
+- `models/` → User, Report, Media models defined
+- `middleware/` → Authentication, validation, security
+
+#### Frontend Configuration  
+- `.env` → API endpoints, service credentials
+- `app.json` → Expo configuration with environment variables
+- `constants/config.js` → Centralized configuration management
+- `config/api.js` → Axios setup with interceptors
+- `hooks/useAuth.js` → Authentication state management
+
+### Next Steps 📋
+
+#### Immediate (Phase 1 Completion)
+1. **Mobile Testing**: Test on physical devices via Expo Go
+2. **Media Upload**: Test image/video upload functionality  
+3. **Offline Mode**: Test offline report creation and sync
+4. **Location Services**: Test GPS capture and location permissions
+5. **Push Notifications**: Set up FCM for status updates
+
+#### Short Term (Phase 2)
+1. **Admin Dashboard**: Complete web portal for municipal staff
+2. **Report Assignment**: Test workflow from citizen → admin → staff
+3. **Comment System**: Test internal/external comments
+4. **Analytics**: Basic dashboard statistics
+5. **Multilingual**: Test Hindi/English language switching
+
+#### Medium Term (Phase 3)  
+1. **Auto-routing**: Department assignment based on category/location
+2. **SLA Tracking**: Estimated resolution times and alerts
+3. **Hotspot Detection**: Map clustering for issue patterns
+4. **Performance**: Optimize for larger datasets
+5. **Security**: Enhanced authentication and authorization
+
+### Current System Status 🟢
+- **Backend**: Operational ✅
+- **Database**: Connected ✅  
+- **Frontend**: Operational ✅
+- **API Integration**: Working ✅
+- **Validation**: Fixed ✅
+- **Ready for Mobile Testing**: Yes ✅
+
+### Technical Debt & Warnings ⚠️
+1. **Package Versions**: Some Expo packages need updates for compatibility
+2. **MongoDB Warnings**: Deprecated options in connection string
+3. **Duplicate Indexes**: Schema index warnings (non-critical)
+4. **Production Config**: Need to set proper production URLs and secrets
+
+---
+
+## DEVELOPMENT COMMANDS
+
+### Start Backend
+```bash
+cd civic-backend
+npm start
+# Runs on: http://192.168.1.11:3031
+```
+
+### Start Frontend  
+```bash
+cd civic-frontend
+npx expo start
+# Web: http://localhost:8081
+# Mobile: exp://192.168.1.11:8081
+```
+
+### Database
+```bash
+brew services start mongodb-community
+mongosh # Connect to local MongoDB
+```
+
+### Testing API
+```bash
+# Health Check
+curl http://192.168.1.11:3031/api/health
+
+# User Registration (use strong password)
+curl -X POST http://192.168.1.11:3031/api/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Test User","email":"test@example.com","phone":"9876543210","password":"Password123"}'
+```
+
+---
+
+## CONTACT & ACCESS
+
+- **Local Network IP**: 192.168.1.11
+- **Backend Port**: 3031
+- **Frontend Port**: 8081  
+- **Database**: MongoDB on default port 27017
+- **Environment**: macOS Development Machine
+
+---
+
+*Log maintained for: Civic Issue Reporting System Development*
+*Last Updated: September 11, 2025*

@@ -6,7 +6,7 @@ Crowdsourced Civic Issue Reporting & Resolution System
 A mobile-first platform to empower **citizens of Jharkhand** to report civic issues with images/videos, **track complaint status**, and ensure **transparent municipal accountability**. 
 
 Citizens use a **React Native mobile app**, while municipal staff operate via an **admin web dashboard**. The platform runs on **Node.js backend**, **MongoDB database**, and supports offline reporting, media uploads, automated routing, and analytics.
-
+ 
 ---
 
 ## 🛠️ Phase 1: MVP Setup

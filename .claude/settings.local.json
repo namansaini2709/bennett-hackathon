@@ -1,7 +1,15 @@
 {
   "permissions": {
     "allow": [
-      "Bash(tree:*)"
+      "Bash(tree:*)",
+      "Bash(npm start)",
+      "Bash(brew services:*)",
+      "Bash(npx expo start:*)",
+      "Bash(npm install:*)",
+      "Bash(curl:*)",
+      "Bash(awk:*)",
+      "Bash(open http://localhost:8081)",
+      "Bash(git add:*)"
     ],
     "deny": [],
     "ask": []
