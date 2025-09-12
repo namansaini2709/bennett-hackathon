@@ -213,6 +213,7 @@ export const STORAGE_KEYS = {
 export const ERROR_MESSAGES = {
   NETWORK_ERROR: 'Network error. Please check your internet connection.',
   INVALID_CREDENTIALS: 'Invalid phone number or password.',
+  UNAUTHORIZED: 'You are not authorized. Please check your credentials and try again.',
   PHONE_REQUIRED: 'Phone number is required.',
   PASSWORD_REQUIRED: 'Password is required.',
   PASSWORD_WEAK: 'Password must contain at least one lowercase, one uppercase, and one number.',

@@ -85,12 +85,24 @@ export const reportsAPI = {
   createReport: (reportData, mediaFiles) => {
     const formData = new FormData();
     
-    // Add report data
+    // Debug: Log what we're about to send
+    console.log('Creating report with data:', reportData);
+    console.log('Media files:', mediaFiles);
+    
+    // Add report data - handle nested objects properly
     Object.keys(reportData).forEach(key => {
-      if (typeof reportData[key] === 'object') {
+      if (key === 'location' && typeof reportData[key] === 'object') {
+        // Handle location as nested fields
+        Object.keys(reportData[key]).forEach(locationKey => {
+          if (reportData[key][locationKey] !== null && reportData[key][locationKey] !== undefined) {
+            formData.append(`location.${locationKey}`, reportData[key][locationKey]);
+          }
+        });
+      } else if (typeof reportData[key] === 'object') {
         formData.append(key, JSON.stringify(reportData[key]));
-      } else {
-        formData.append(key, reportData[key]);
+      } else if (reportData[key] !== null && reportData[key] !== undefined) {
+        // Convert numbers to strings for FormData
+        formData.append(key, String(reportData[key]));
       }
     });
     
@@ -136,8 +148,22 @@ export const handleAPIError = (error) => {
   if (error.response) {
     // Server responded with error status
     const { status, data } = error.response;
+    
+    // Handle specific status codes
+    let errorMessage = data.message || 'An error occurred';
+    
+    if (status === 401) {
+      errorMessage = 'You are not authorized. Please check your credentials and try again.';
+    } else if (status === 403) {
+      errorMessage = 'Access denied. You do not have permission to perform this action.';
+    } else if (status === 404) {
+      errorMessage = 'The requested resource was not found.';
+    } else if (status === 500) {
+      errorMessage = 'Server error. Please try again later.';
+    }
+    
     return {
-      message: data.message || 'An error occurred',
+      message: errorMessage,
       status,
       errors: data.errors || null,
     };

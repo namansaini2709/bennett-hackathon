@@ -14,7 +14,9 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import * as ImagePicker from 'expo-image-picker';
 import { Camera } from 'expo-camera';
+import { Platform } from 'react-native';
 import { COLORS, TYPOGRAPHY, SPACING, REPORT_CATEGORIES, VALIDATION, ERROR_MESSAGES } from '../../constants';
+import { reportsAPI, handleAPIError } from '../../config/api';
 
 const CreateReportScreen = ({ navigation }) => {
   const [formData, setFormData] = useState({
@@ -35,6 +37,8 @@ const CreateReportScreen = ({ navigation }) => {
   const [isLoading, setIsLoading] = useState(false);
   const [showCategoryModal, setShowCategoryModal] = useState(false);
   const [locationLoading, setLocationLoading] = useState(false);
+  const [showLocationPicker, setShowLocationPicker] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
     requestLocationPermission();
@@ -54,7 +58,151 @@ const CreateReportScreen = ({ navigation }) => {
   const getCurrentLocation = async () => {
     try {
       setLocationLoading(true);
-      const location = await Location.getCurrentPositionAsync({});
+      
+      // For web, try browser geolocation API first
+      if (Platform.OS === 'web') {
+        if (!navigator.geolocation) {
+          Alert.alert(
+            'Location Not Supported',
+            'Geolocation is not supported by this browser. Please enter your location manually.',
+            [{ text: 'OK', onPress: () => setShowLocationPicker(true) }]
+          );
+          return;
+        }
+
+        // Check if we're on HTTPS or localhost
+        const isSecureContext = window.isSecureContext || window.location.protocol === 'https:' || window.location.hostname === 'localhost';
+        if (!isSecureContext) {
+          Alert.alert(
+            'HTTPS Required',
+            'Location access requires a secure connection (HTTPS). Please use the manual location picker to enter your location.',
+            [{ text: 'OK', onPress: () => setShowLocationPicker(true) }]
+          );
+          return;
+        }
+
+        // Request permission and get location
+        navigator.geolocation.getCurrentPosition(
+          async (position) => {
+            const { latitude, longitude } = position.coords;
+            
+            setFormData(prev => ({
+              ...prev,
+              latitude,
+              longitude
+            }));
+
+            // Try reverse geocoding
+            try {
+              const reverseGeocode = await Location.reverseGeocodeAsync({ 
+                latitude, 
+                longitude 
+              });
+              
+              if (reverseGeocode.length > 0) {
+                const address = reverseGeocode[0];
+                const addressString = [
+                  address.name,
+                  address.street, 
+                  address.subregion,
+                  address.city || 'Ranchi'
+                ].filter(Boolean).join(', ');
+                
+                setFormData(prev => ({
+                  ...prev,
+                  location: {
+                    ...prev.location,
+                    address: addressString,
+                    city: address.city || 'Ranchi',
+                    state: address.region || 'Jharkhand'
+                  }
+                }));
+                
+                Alert.alert('Success', 'Current location updated successfully!');
+              } else {
+                // Fallback to coordinates
+                setFormData(prev => ({
+                  ...prev,
+                  location: {
+                    ...prev.location,
+                    address: `Location: ${latitude.toFixed(6)}, ${longitude.toFixed(6)}`,
+                  }
+                }));
+                Alert.alert('Location Found', 'Location coordinates saved.');
+              }
+            } catch (geocodeError) {
+              console.warn('Reverse geocoding failed:', geocodeError);
+              setFormData(prev => ({
+                ...prev,
+                location: {
+                  ...prev.location,
+                  address: `Location: ${latitude.toFixed(6)}, ${longitude.toFixed(6)}`,
+                }
+              }));
+              Alert.alert('Location Found', 'Location coordinates saved.');
+            }
+          },
+          (error) => {
+            console.error('Browser geolocation error:', error);
+            let message = 'Unable to get your location. ';
+            let title = 'Location Error';
+            
+            switch (error.code) {
+              case error.PERMISSION_DENIED:
+                // Check if it's the HTTPS requirement issue
+                if (error.message && error.message.includes('secure origins')) {
+                  title = 'HTTPS Required';
+                  message = 'Location access requires a secure connection (HTTPS). Please try using the manual location picker instead.';
+                } else {
+                  message += 'Please allow location access in your browser and try again.';
+                }
+                break;
+              case error.POSITION_UNAVAILABLE:
+                message += 'Location information is unavailable.';
+                break;
+              case error.TIMEOUT:
+                message += 'Location request timed out.';
+                break;
+              default:
+                message += 'Please try again or enter your location manually.';
+            }
+            
+            Alert.alert(
+              title,
+              message,
+              [
+                { text: 'Try Again', onPress: getCurrentLocation },
+                { text: 'Enter Manually', onPress: () => setShowLocationPicker(true) }
+              ]
+            );
+          },
+          {
+            enableHighAccuracy: true,
+            timeout: 15000,
+            maximumAge: 60000
+          }
+        );
+        return;
+      }
+
+      // For mobile devices, use Expo Location
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== 'granted') {
+        Alert.alert(
+          'Permission Required', 
+          'Location permission is required to get your current location.',
+          [
+            { text: 'Cancel' },
+            { text: 'Enter Manually', onPress: () => setShowLocationPicker(true) }
+          ]
+        );
+        return;
+      }
+
+      const location = await Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.High,
+        timeout: 10000,
+      });
       const { latitude, longitude } = location.coords;
       
       setFormData(prev => ({
@@ -64,20 +212,54 @@ const CreateReportScreen = ({ navigation }) => {
       }));
 
       // Reverse geocode to get address
-      const reverseGeocode = await Location.reverseGeocodeAsync({ latitude, longitude });
-      if (reverseGeocode.length > 0) {
-        const address = reverseGeocode[0];
+      try {
+        const reverseGeocode = await Location.reverseGeocodeAsync({ 
+          latitude, 
+          longitude 
+        });
+        
+        if (reverseGeocode.length > 0) {
+          const address = reverseGeocode[0];
+          const addressString = [
+            address.name,
+            address.street, 
+            address.subregion,
+            address.city || 'Ranchi'
+          ].filter(Boolean).join(', ');
+          
+          setFormData(prev => ({
+            ...prev,
+            location: {
+              ...prev.location,
+              address: addressString,
+              city: address.city || 'Ranchi',
+              state: address.region || 'Jharkhand'
+            }
+          }));
+          
+          Alert.alert('Success', 'Current location updated successfully!');
+        }
+      } catch (geocodeError) {
+        console.warn('Reverse geocoding failed:', geocodeError);
         setFormData(prev => ({
           ...prev,
           location: {
             ...prev.location,
-            address: `${address.name || ''} ${address.street || ''} ${address.city || 'Ranchi'}`.trim(),
-            city: address.city || 'Ranchi',
+            address: `Location: ${latitude.toFixed(6)}, ${longitude.toFixed(6)}`,
           }
         }));
+        Alert.alert('Location Found', 'Location coordinates saved.');
       }
     } catch (error) {
-      Alert.alert('Error', 'Unable to get current location');
+      console.error('Location error:', error);
+      Alert.alert(
+        'Location Error', 
+        'Unable to get current location. Please try again or enter your location manually.',
+        [
+          { text: 'Try Again', onPress: getCurrentLocation },
+          { text: 'Enter Manually', onPress: () => setShowLocationPicker(true) }
+        ]
+      );
     } finally {
       setLocationLoading(false);
     }
@@ -127,7 +309,7 @@ const CreateReportScreen = ({ navigation }) => {
     }
 
     if (!formData.latitude || !formData.longitude) {
-      newErrors.location = 'Location coordinates are required';
+      newErrors.location = 'Location coordinates are required. Please use "Current Location" or "Search" to set your location.';
     }
 
     setErrors(newErrors);
@@ -190,39 +372,158 @@ const CreateReportScreen = ({ navigation }) => {
     try {
       setIsLoading(true);
       
-      // Here you would call the API to create the report
-      // const result = await reportsAPI.createReport(formData, mediaFiles);
+      // Debug: Log the form data being sent
+      console.log('Sending report data:', formData);
+      console.log('Media files:', mediaFiles);
       
-      // For now, show success message
-      Alert.alert(
-        'Success',
-        'Your report has been submitted successfully!',
-        [
-          {
-            text: 'OK',
-            onPress: () => {
-              navigation.navigate('Home');
-              // Reset form
-              setFormData({
-                title: '',
-                description: '',
-                category: '',
-                location: { address: '', city: 'Ranchi', state: 'Jharkhand' },
-                latitude: null,
-                longitude: null,
-                priority: 'medium',
-              });
-              setMediaFiles([]);
+      // Call the API to create the report
+      const result = await reportsAPI.createReport(formData, mediaFiles);
+      
+      // Debug: Log the entire response structure
+      console.log('Full API Response:', result);
+      console.log('Response data:', result.data);
+      console.log('Success flag:', result.data?.success);
+      
+      // Temporary alert for debugging
+      Alert.alert('Debug', `Response received. Success: ${result.data?.success}`);
+      
+      if (result.data.success) {
+        Alert.alert(
+          'Success',
+          'Your report has been submitted successfully!',
+          [
+            {
+              text: 'OK',
+              onPress: () => {
+                navigation.navigate('Home');
+                // Reset form
+                setFormData({
+                  title: '',
+                  description: '',
+                  category: '',
+                  location: { address: '', city: 'Ranchi', state: 'Jharkhand' },
+                  latitude: null,
+                  longitude: null,
+                  priority: 'medium',
+                });
+                setMediaFiles([]);
+              }
             }
-          }
-        ]
-      );
+          ]
+        );
+      } else {
+        console.log('Success condition not met. Response:', result.data);
+        Alert.alert('Error', result.data.message || 'Failed to submit report. Please try again.');
+      }
     } catch (error) {
-      Alert.alert('Error', 'Failed to submit report. Please try again.');
+      console.error('Report submission error:', error);
+      console.error('Error response:', error.response?.data);
+      
+      const errorData = handleAPIError(error);
+      let errorMessage = errorData.message;
+      
+      // Show validation errors if available
+      if (error.response?.data?.errors && Array.isArray(error.response.data.errors)) {
+        const validationErrors = error.response.data.errors.map(err => `${err.field}: ${err.message}`);
+        errorMessage += '\n\nValidation errors:\n' + validationErrors.join('\n');
+      }
+      
+      Alert.alert('Error', errorMessage);
     } finally {
       setIsLoading(false);
     }
   };
+
+  const selectManualLocation = (locationText) => {
+    setFormData(prev => ({
+      ...prev,
+      location: {
+        ...prev.location,
+        address: locationText,
+      }
+    }));
+    setShowLocationPicker(false);
+    setSearchQuery('');
+  };
+
+  const renderLocationPickerModal = () => (
+    <Modal
+      visible={showLocationPicker}
+      transparent
+      animationType="slide"
+      onRequestClose={() => setShowLocationPicker(false)}
+    >
+      <View style={styles.modalOverlay}>
+        <View style={styles.modalContent}>
+          <View style={styles.modalHeader}>
+            <Text style={styles.modalTitle}>Select Location</Text>
+            <TouchableOpacity onPress={() => setShowLocationPicker(false)}>
+              <Ionicons name="close" size={24} color={COLORS.textSecondary} />
+            </TouchableOpacity>
+          </View>
+          
+          <View style={styles.locationPickerContent}>
+            <Text style={styles.label}>Search or enter location manually:</Text>
+            <TextInput
+              style={styles.locationSearchInput}
+              placeholder="Type location (e.g., Main Road, Ranchi)"
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              autoFocus
+            />
+            
+            <TouchableOpacity
+              style={styles.useLocationButton}
+              onPress={() => selectManualLocation(searchQuery)}
+              disabled={!searchQuery.trim()}
+            >
+              <Text style={[styles.useLocationButtonText, !searchQuery.trim() && styles.disabledText]}>
+                Use This Location
+              </Text>
+            </TouchableOpacity>
+
+            <View style={styles.divider}>
+              <Text style={styles.dividerText}>OR</Text>
+            </View>
+
+            <TouchableOpacity
+              style={styles.tryLocationButton}
+              onPress={() => {
+                setShowLocationPicker(false);
+                getCurrentLocation();
+              }}
+            >
+              <Ionicons name="location" size={20} color={COLORS.primary} />
+              <Text style={styles.tryLocationButtonText}>Try Current Location Again</Text>
+            </TouchableOpacity>
+
+            <Text style={styles.suggestionTitle}>Common locations in Ranchi:</Text>
+            <ScrollView style={styles.suggestionList}>
+              {[
+                'Main Road, Ranchi',
+                'Station Road, Ranchi',
+                'Circular Road, Ranchi',
+                'Albert Ekka Chowk, Ranchi',
+                'Firayalal Chowk, Ranchi',
+                'Harmu, Ranchi',
+                'Doranda, Ranchi',
+                'Morabadi, Ranchi'
+              ].map((location, index) => (
+                <TouchableOpacity
+                  key={index}
+                  style={styles.suggestionItem}
+                  onPress={() => selectManualLocation(location)}
+                >
+                  <Ionicons name="location-outline" size={16} color={COLORS.textSecondary} />
+                  <Text style={styles.suggestionText}>{location}</Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
 
   const renderCategoryModal = () => (
     <Modal
@@ -314,16 +615,30 @@ const CreateReportScreen = ({ navigation }) => {
         <View style={styles.inputContainer}>
           <View style={styles.locationHeader}>
             <Text style={styles.label}>Location *</Text>
-            <TouchableOpacity
-              style={styles.locationButton}
-              onPress={getCurrentLocation}
-              disabled={locationLoading}
-            >
-              <Ionicons name="location" size={16} color={COLORS.primary} />
-              <Text style={styles.locationButtonText}>
-                {locationLoading ? 'Getting...' : 'Use Current'}
-              </Text>
-            </TouchableOpacity>
+            <View style={styles.locationButtons}>
+              <TouchableOpacity
+                style={[styles.locationButton, locationLoading && styles.locationButtonDisabled]}
+                onPress={getCurrentLocation}
+                disabled={locationLoading}
+              >
+                <Ionicons 
+                  name={locationLoading ? "refresh" : "location"} 
+                  size={16} 
+                  color={locationLoading ? COLORS.textSecondary : COLORS.primary} 
+                />
+                <Text style={[styles.locationButtonText, locationLoading && styles.locationButtonTextDisabled]}>
+                  {locationLoading ? 'Getting...' : 'Current'}
+                </Text>
+              </TouchableOpacity>
+              
+              <TouchableOpacity
+                style={styles.manualLocationButton}
+                onPress={() => setShowLocationPicker(true)}
+              >
+                <Ionicons name="search" size={16} color={COLORS.primary} />
+                <Text style={styles.locationButtonText}>Search</Text>
+              </TouchableOpacity>
+            </View>
           </View>
           <TextInput
             style={[styles.input, errors.location && styles.inputError]}
@@ -402,6 +717,7 @@ const CreateReportScreen = ({ navigation }) => {
         </TouchableOpacity>
       </View>
 
+      {renderLocationPickerModal()}
       {renderCategoryModal()}
     </ScrollView>
   );
@@ -483,14 +799,39 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: SPACING.xs,
   },
+  locationButtons: {
+    flexDirection: 'row',
+    gap: SPACING.xs,
+  },
   locationButton: {
     flexDirection: 'row',
     alignItems: 'center',
+    backgroundColor: COLORS.primaryLight,
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: SPACING.xs,
+    borderRadius: 6,
+  },
+  locationButtonDisabled: {
+    backgroundColor: COLORS.surface,
+  },
+  manualLocationButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.primary,
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: SPACING.xs,
+    borderRadius: 6,
   },
   locationButtonText: {
     ...TYPOGRAPHY.caption,
     color: COLORS.primary,
     marginLeft: SPACING.xs,
+    fontWeight: '500',
+  },
+  locationButtonTextDisabled: {
+    color: COLORS.textSecondary,
   },
   mediaButtons: {
     flexDirection: 'row',
@@ -608,6 +949,80 @@ const styles = StyleSheet.create({
     ...TYPOGRAPHY.body1,
     color: COLORS.text,
     marginLeft: SPACING.md,
+  },
+  locationPickerContent: {
+    backgroundColor: COLORS.background,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    padding: SPACING.lg,
+    maxHeight: '80%',
+  },
+  locationSearchInput: {
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 8,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.sm,
+    marginBottom: SPACING.md,
+    ...TYPOGRAPHY.body1,
+    color: COLORS.text,
+  },
+  useLocationButton: {
+    backgroundColor: COLORS.primary,
+    paddingVertical: SPACING.md,
+    borderRadius: 8,
+    alignItems: 'center',
+    marginBottom: SPACING.md,
+  },
+  divider: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginVertical: SPACING.md,
+  },
+  dividerLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: COLORS.border,
+  },
+  dividerText: {
+    ...TYPOGRAPHY.body2,
+    color: COLORS.textSecondary,
+    marginHorizontal: SPACING.md,
+    backgroundColor: COLORS.background,
+    paddingHorizontal: SPACING.sm,
+  },
+  tryLocationButton: {
+    backgroundColor: COLORS.secondary,
+    paddingVertical: SPACING.md,
+    borderRadius: 8,
+    alignItems: 'center',
+    marginBottom: SPACING.lg,
+  },
+  suggestionTitle: {
+    ...TYPOGRAPHY.h4,
+    color: COLORS.text,
+    marginBottom: SPACING.md,
+  },
+  suggestionList: {
+    maxHeight: 200,
+  },
+  suggestionItem: {
+    backgroundColor: COLORS.surface,
+    paddingVertical: SPACING.md,
+    paddingHorizontal: SPACING.md,
+    borderRadius: 8,
+    marginBottom: SPACING.sm,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  suggestionText: {
+    ...TYPOGRAPHY.body1,
+    color: COLORS.text,
+  },
+  disabledText: {
+    ...TYPOGRAPHY.body2,
+    color: COLORS.textSecondary,
   },
 });
 

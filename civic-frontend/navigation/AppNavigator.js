@@ -102,6 +102,12 @@ const MainTabNavigator = () => {
           title: 'Report Issue',
           tabBarLabel: 'Report',
         }}
+        listeners={({ navigation }) => ({
+          tabPress: (e) => {
+            e.preventDefault();
+            navigation.navigate(SCREENS.CREATE_REPORT);
+          },
+        })}
       />
       <Tab.Screen
         name={SCREENS.PROFILE_TAB}
@@ -199,6 +205,17 @@ const AppStack = () => {
       )}
       
       {/* Modal Screens */}
+      <Stack.Screen
+        name={SCREENS.CREATE_REPORT}
+        component={CreateReportScreen}
+        options={{
+          headerShown: true,
+          title: 'Report Issue',
+          headerStyle: { backgroundColor: COLORS.primary },
+          headerTintColor: COLORS.textLight,
+          presentation: 'modal',
+        }}
+      />
       <Stack.Screen
         name={SCREENS.REPORT_DETAIL}
         component={ReportDetailScreen}

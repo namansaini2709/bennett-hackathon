@@ -19,17 +19,32 @@ const router = express.Router();
 // @access  Private
 router.post('/', authenticate, upload.array('media', 10), validateReportCreation, async (req, res) => {
   try {
+    
     const {
       title,
       description,
       category,
-      location,
       latitude,
       longitude,
       priority = 'medium',
       tags
     } = req.body;
 
+    // Handle location data - check if it's coming as nested FormData fields
+    let location;
+    if (req.body.location && typeof req.body.location === 'object') {
+      // Location is already an object
+      location = req.body.location;
+    } else {
+      // Location comes as separate FormData fields (location.address, location.city, etc.)
+      location = {
+        address: req.body['location.address'],
+        city: req.body['location.city'],
+        state: req.body['location.state'],
+        pincode: req.body['location.pincode']
+      };
+    }
+    
     // Create report
     const report = new Report({
       reporterId: req.user._id,

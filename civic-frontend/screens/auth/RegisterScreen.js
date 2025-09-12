@@ -30,6 +30,7 @@ const RegisterScreen = ({ navigation }) => {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [errors, setErrors] = useState({});
+  const [registrationError, setRegistrationError] = useState(null);
   const [currentStep, setCurrentStep] = useState(1);
 
   const validateStep1 = () => {
@@ -98,6 +99,7 @@ const RegisterScreen = ({ navigation }) => {
     }
 
     try {
+      setRegistrationError(null); // Clear any previous error
       const registrationData = {
         name: formData.name.trim(),
         phone: formData.phone.trim(),
@@ -112,11 +114,14 @@ const RegisterScreen = ({ navigation }) => {
       const result = await register(registrationData);
 
       if (!result.success) {
+        setRegistrationError(result.error || 'Unable to create account');
         Alert.alert('Registration Failed', result.error || 'Unable to create account');
       }
       // Navigation will be handled automatically by the AuthProvider
     } catch (error) {
-      Alert.alert('Error', 'An unexpected error occurred. Please try again.');
+      const errorMessage = 'An unexpected error occurred. Please try again.';
+      setRegistrationError(errorMessage);
+      Alert.alert('Error', errorMessage);
     }
   };
 
@@ -125,6 +130,10 @@ const RegisterScreen = ({ navigation }) => {
     // Clear error when user starts typing
     if (errors[field]) {
       setErrors(prev => ({ ...prev, [field]: null }));
+    }
+    // Clear registration error when user starts typing
+    if (registrationError) {
+      setRegistrationError(null);
     }
   };
 
@@ -331,6 +340,13 @@ const RegisterScreen = ({ navigation }) => {
         </View>
       </View>
 
+      {/* Registration Error */}
+      {registrationError && (
+        <View style={styles.registrationErrorContainer}>
+          <Text style={styles.registrationErrorText}>{registrationError}</Text>
+        </View>
+      )}
+
       <View style={styles.buttonContainer}>
         <TouchableOpacity style={styles.backButton} onPress={handleBack}>
           <Ionicons name="chevron-back" size={20} color={COLORS.primary} />
@@ -353,11 +369,14 @@ const RegisterScreen = ({ navigation }) => {
   return (
     <KeyboardAvoidingView
       style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? 64 : 0}
     >
       <ScrollView 
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={true}
+        bounces={false}
       >
         {/* Header */}
         <View style={styles.header}>
@@ -397,12 +416,13 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.background,
   },
   scrollContent: {
-    flexGrow: 1,
     padding: SPACING.lg,
+    paddingBottom: SPACING.xl * 2,
+    minHeight: '100%',
   },
   header: {
     alignItems: 'center',
-    marginTop: SPACING.xl,
+    // marginTop: SPACING.xl,
     marginBottom: SPACING.lg,
   },
   title: {
@@ -453,7 +473,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.primary,
   },
   stepContainer: {
-    flex: 1,
+    marginBottom: SPACING.lg,
   },
   stepTitle: {
     ...TYPOGRAPHY.h3,
@@ -544,6 +564,20 @@ const styles = StyleSheet.create({
     color: COLORS.textLight,
     marginRight: SPACING.xs,
   },
+  registrationErrorContainer: {
+    backgroundColor: COLORS.error + '10',
+    borderWidth: 1,
+    borderColor: COLORS.error,
+    borderRadius: 8,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.sm,
+    marginTop: SPACING.md,
+  },
+  registrationErrorText: {
+    ...TYPOGRAPHY.body2,
+    color: COLORS.error,
+    textAlign: 'center',
+  },
   buttonContainer: {
     flexDirection: 'row',
     marginTop: SPACING.lg,
@@ -580,7 +614,8 @@ const styles = StyleSheet.create({
   loginContainer: {
     flexDirection: 'row',
     justifyContent: 'center',
-    marginTop: SPACING.lg,
+    marginTop: SPACING.sm,
+    marginBottom: SPACING.lg,
   },
   loginText: {
     ...TYPOGRAPHY.body2,

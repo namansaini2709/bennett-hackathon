@@ -23,6 +23,7 @@ const LoginScreen = ({ navigation }) => {
   });
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState({});
+  const [loginError, setLoginError] = useState(null);
   const [loginType, setLoginType] = useState('citizen'); // 'citizen' or 'staff'
 
   const validateForm = () => {
@@ -48,15 +49,20 @@ const LoginScreen = ({ navigation }) => {
     }
 
     try {
+      setLoginError(null); // Clear any previous error
       const loginFunction = loginType === 'staff' ? staffLogin : login;
       const result = await loginFunction(formData.phone.trim(), formData.password);
 
       if (!result.success) {
+        setLoginError(result.error || ERROR_MESSAGES.INVALID_CREDENTIALS);
+        // Also show alert for critical errors
         Alert.alert('Login Failed', result.error || ERROR_MESSAGES.INVALID_CREDENTIALS);
       }
       // Navigation will be handled automatically by the AuthProvider
     } catch (error) {
-      Alert.alert('Error', 'An unexpected error occurred. Please try again.');
+      const errorMessage = 'An unexpected error occurred. Please try again.';
+      setLoginError(errorMessage);
+      Alert.alert('Error', errorMessage);
     }
   };
 
@@ -65,6 +71,10 @@ const LoginScreen = ({ navigation }) => {
     // Clear error when user starts typing
     if (errors[field]) {
       setErrors(prev => ({ ...prev, [field]: null }));
+    }
+    // Clear login error when user starts typing
+    if (loginError) {
+      setLoginError(null);
     }
   };
 
@@ -170,6 +180,13 @@ const LoginScreen = ({ navigation }) => {
             </View>
             {errors.password && <Text style={styles.errorText}>{errors.password}</Text>}
           </View>
+
+          {/* Login Error */}
+          {loginError && (
+            <View style={styles.loginErrorContainer}>
+              <Text style={styles.loginErrorText}>{loginError}</Text>
+            </View>
+          )}
 
           {/* Login Button */}
           <TouchableOpacity
@@ -299,6 +316,20 @@ const styles = StyleSheet.create({
     ...TYPOGRAPHY.caption,
     color: COLORS.error,
     marginTop: SPACING.xs,
+  },
+  loginErrorContainer: {
+    backgroundColor: COLORS.error + '10',
+    borderWidth: 1,
+    borderColor: COLORS.error,
+    borderRadius: 8,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.sm,
+    marginTop: SPACING.md,
+  },
+  loginErrorText: {
+    ...TYPOGRAPHY.body2,
+    color: COLORS.error,
+    textAlign: 'center',
   },
   loginButton: {
     backgroundColor: COLORS.primary,

@@ -9,7 +9,19 @@
       "Bash(curl:*)",
       "Bash(awk:*)",
       "Bash(open http://localhost:8081)",
-      "Bash(git add:*)"
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git push:*)",
+      "Bash(cat:*)",
+      "Bash(git check-ignore:*)",
+      "Bash(npm ls:*)",
+      "Bash(node:*)",
+      "Bash(npm run dev:*)",
+      "Bash(lsof:*)",
+      "Bash(kill:*)",
+      "Bash(chmod:*)",
+      "Bash(mongod:*)",
+      "Bash(mongosh:*)"
     ],
     "deny": [],
     "ask": []

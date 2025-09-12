@@ -11,7 +11,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../hooks/useAuth';
 import { reportsAPI, handleAPIError } from '../../config/api';
-import { COLORS, TYPOGRAPHY, SPACING, REPORT_STATUS } from '../../constants';
+import { COLORS, TYPOGRAPHY, SPACING, REPORT_STATUS, SCREENS } from '../../constants';
 
 const HomeScreen = ({ navigation }) => {
   const { user } = useAuth();
@@ -75,7 +75,7 @@ const HomeScreen = ({ navigation }) => {
     <TouchableOpacity
       key={report._id}
       style={styles.reportCard}
-      onPress={() => navigation.navigate('ReportDetail', { reportId: report._id })}
+      onPress={() => navigation.navigate(SCREENS.REPORT_DETAIL, { reportId: report._id })}
     >
       <View style={styles.reportHeader}>
         <Text style={styles.reportTitle} numberOfLines={1}>
@@ -159,7 +159,7 @@ const HomeScreen = ({ navigation }) => {
       {/* Quick Action Button */}
       <TouchableOpacity
         style={styles.quickActionButton}
-        onPress={() => navigation.navigate('CreateReport')}
+        onPress={() => navigation.navigate(SCREENS.CREATE_REPORT)}
       >
         <Ionicons name="add-circle" size={24} color={COLORS.textLight} />
         <Text style={styles.quickActionText}>Report New Issue</Text>
@@ -172,7 +172,7 @@ const HomeScreen = ({ navigation }) => {
       <View style={styles.reportsSection}>
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Recent Reports</Text>
-          <TouchableOpacity onPress={() => navigation.navigate('MyReports')}>
+          <TouchableOpacity onPress={() => navigation.navigate(SCREENS.REPORTS_TAB)}>
             <Text style={styles.viewAllText}>View All</Text>
           </TouchableOpacity>
         </View>
@@ -194,7 +194,7 @@ const HomeScreen = ({ navigation }) => {
             </Text>
             <TouchableOpacity
               style={styles.emptyButton}
-              onPress={() => navigation.navigate('CreateReport')}
+              onPress={() => navigation.navigate(SCREENS.CREATE_REPORT)}
             >
               <Text style={styles.emptyButtonText}>Create Report</Text>
             </TouchableOpacity>

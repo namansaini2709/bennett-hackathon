@@ -49,12 +49,10 @@ export const buildAPIUrl = () => {
     navigator.userAgent && 
     navigator.userAgent.includes('Android');
   
-  // For development, always use network IP for better compatibility
-  // This ensures desktop testing works with the network-accessible backend
+  // For development, use localhost for web to avoid network connectivity issues
   if (isWeb) {
-    // For web/desktop development, use network IP instead of localhost
-    // This allows desktop browser to connect to backend running on network IP
-    return `http://${HOST_IP}:${PORT}${PATH}`;
+    // For web development, use localhost since both frontend and backend run locally
+    return `http://${LOCALHOST}:${PORT}${PATH}`;
   }
   
   if (isAndroidEmulator) {
